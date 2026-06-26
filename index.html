@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Le Jardin de Zoé ✦ Skills Garden</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap');
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --green:   #166534;
+  --green2:  #22c55e;
+  --green-s: #dcfce7;
+  --purple:  #7e22ce;
+  --purple-s:#f3e8ff;
+  --gold:    #d97706;
+  --gold-s:  #fef3c7;
+  --card:    #ffffff;
+  --text:    #14532d;
+  --muted:   #6b7280;
+  --r-sm: 8px; --r-md: 16px; --r-lg: 24px;
+}
+
+body {
+  min-height: 100dvh;
+  background: linear-gradient(160deg, #f0fdf4 0%, #fdf4ff 55%, #eff6ff 100%);
+  font-family: 'Outfit', system-ui, sans-serif;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 18px 14px 40px; gap: 14px;
+  color: var(--text); overflow-x: hidden;
+}
+
+/* ── HEADER ── */
+header { text-align: center; }
+.logo {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: clamp(1.4rem, 5vw, 2.1rem); font-weight: 900;
+  letter-spacing: -0.5px; line-height: 1;
+}
+.logo .leaf  { color: var(--green); font-style: italic; }
+.logo .name  { color: var(--purple); }
+.logo .diam  { color: var(--green2); font-size: 0.55em; }
+.tagline { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+
+/* ── STATS ── */
+.stats { display: flex; gap: 8px; width: 100%; max-width: 468px; }
+.stat-card {
+  flex: 1; background: var(--card); border-radius: var(--r-md);
+  padding: 8px 10px; text-align: center;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.07); border: 1.5px solid rgba(0,0,0,0.05);
+}
+.stat-label { font-size: 0.55rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.4px; color: var(--muted); }
+.stat-value {
+  font-size: 1.5rem; font-weight: 900; line-height: 1.1; margin-top: 1px;
+  transition: transform 0.15s;
+}
+.stat-value.bump { transform: scale(1.3); }
+.s-score   { color: var(--green); }
+.s-combos  { color: var(--purple); }
+.s-skills  { color: var(--gold); }
+.s-chapters{ color: #0891b2; }
+
+/* Progress bar to next chapter */
+.progress-wrap {
+  width: 100%; max-width: 468px;
+  background: rgba(255,255,255,0.8); border-radius: 50px;
+  padding: 6px 12px; display: flex; align-items: center; gap: 10px;
+  border: 1.5px solid rgba(0,0,0,0.06);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+.progress-label { font-size: 0.62rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.progress-bar-bg {
+  flex: 1; height: 6px; background: #e5e7eb; border-radius: 50px; overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%; background: linear-gradient(90deg, #0891b2, #7e22ce);
+  border-radius: 50px; transition: width 0.4s cubic-bezier(0.34,1.4,0.64,1);
+}
+.progress-next { font-size: 0.62rem; font-weight: 700; color: #0891b2; white-space: nowrap; }
+
+/* ── GAME CARD ── */
+.game-card {
+  background: var(--card); border-radius: var(--r-lg); padding: 16px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.1), 0 6px 20px rgba(0,0,0,0.07);
+  width: 100%; max-width: 468px;
+}
+
+/* ── GRID ── */
+#grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; user-select: none; }
+.cell {
+  aspect-ratio: 1; border-radius: var(--r-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: clamp(0.9rem, 3.4vw, 1.42rem);
+  cursor: pointer; border: 2px solid transparent;
+  transition: transform 0.1s, box-shadow 0.1s;
+  will-change: transform; -webkit-tap-highlight-color: transparent;
+}
+.cell:hover { transform: scale(1.08); z-index: 1; }
+.cell.selected {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 3px var(--purple), 0 6px 18px rgba(126,34,206,0.3); z-index: 3;
+}
+@keyframes cellPop {
+  0%   { transform: scale(1) rotate(0deg); opacity: 1; }
+  35%  { transform: scale(1.35) rotate(8deg); opacity: .9; }
+  100% { transform: scale(0) rotate(-15deg); opacity: 0; }
+}
+@keyframes cellDrop {
+  0%   { transform: translateY(-28px) scale(.6); opacity: 0; }
+  65%  { transform: translateY(4px) scale(1.05); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+@keyframes cellShake {
+  0%,100% { transform: translateX(0); }
+  22%  { transform: translateX(-7px); }
+  66%  { transform: translateX(7px); }
+}
+.cell.popping  { animation: cellPop .38s ease-out forwards; }
+.cell.dropping { animation: cellDrop .4s cubic-bezier(.34,1.4,.64,1) forwards; }
+.cell.shaking  { animation: cellShake .32s ease both; }
+
+/* ── FOOTER ── */
+.footer-bar { display: flex; gap: 8px; margin-top: 12px; }
+.btn {
+  flex: 1; border: none; border-radius: 50px; padding: 10px 14px;
+  font-family: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+  transition: transform .1s, opacity .1s; letter-spacing: .3px;
+}
+.btn:hover  { transform: scale(1.03); }
+.btn:active { transform: scale(.97); opacity: .9; }
+.btn-primary {
+  background: linear-gradient(135deg, var(--green), #14532d); color: #fff;
+  box-shadow: 0 4px 14px rgba(22,101,52,.35);
+}
+.btn-secondary { background: var(--purple-s); color: var(--purple); }
+
+/* ── SKILLS PANEL ── */
+.skills-panel {
+  margin-top: 10px; background: linear-gradient(135deg, var(--purple-s), var(--green-s));
+  border-radius: var(--r-md); padding: 11px 13px; border: 1.5px solid rgba(126,34,206,.12);
+}
+.skills-panel h3 {
+  font-size: 0.6rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 1.8px; color: var(--purple); margin-bottom: 8px;
+}
+.skills-chips { display: flex; flex-wrap: wrap; gap: 5px; min-height: 26px; }
+.skill-chip {
+  background: white; border: 1.5px solid rgba(126,34,206,.2); color: var(--purple);
+  border-radius: 50px; padding: 3px 10px; font-size: .72rem; font-weight: 600;
+  opacity: 0; transform: scale(.75) translateY(6px);
+  transition: opacity .35s, transform .35s cubic-bezier(.34,1.4,.64,1);
+}
+.skill-chip.visible { opacity: 1; transform: scale(1) translateY(0); }
+.skills-empty { font-size: .72rem; color: var(--muted); font-style: italic; }
+
+.hint { font-size: .7rem; color: var(--muted); text-align: center; margin-top: 7px; }
+
+/* ── FLOATS ── */
+@keyframes floatUp {
+  0%   { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -56px) scale(1.15); }
+}
+.score-float {
+  position: fixed; pointer-events: none; z-index: 998;
+  font-family: 'Outfit', sans-serif; font-size: 1.1rem; font-weight: 900;
+  color: var(--purple); text-shadow: 0 2px 8px rgba(126,34,206,.25);
+  animation: floatUp .85s ease-out forwards;
+}
+@keyframes particle-fly {
+  0%   { transform: translate(0,0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--dx),var(--dy)) scale(.1); opacity: 0; }
+}
+.particle {
+  position: fixed; width: 7px; height: 7px; border-radius: 50%;
+  pointer-events: none; z-index: 997; animation: particle-fly .65s ease-out forwards;
+}
+
+/* ═══════════════════════════════════
+   SHARED OVERLAY BASE
+═══════════════════════════════════ */
+.overlay {
+  position: fixed; inset: 0; z-index: 2000;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none; opacity: 0; transition: opacity .35s ease;
+}
+.overlay.visible  { pointer-events: all; opacity: 1; }
+.overlay.hiding   { opacity: 0; }
+.ov-backdrop {
+  position: absolute; inset: 0;
+  background: rgba(8,4,24,.82); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+}
+
+/* ═══════════════════════════════════
+   SKILL UNLOCK OVERLAY
+═══════════════════════════════════ */
+.sol-rays {
+  position: absolute; width: 600px; height: 600px;
+  top: 50%; left: 50%; transform: translate(-50%,-50%);
+  pointer-events: none; opacity: 0; transition: opacity .3s .15s;
+}
+.overlay.visible .sol-rays { opacity: 1; }
+@keyframes rays-spin { to { transform: translate(-50%,-50%) rotate(360deg); } }
+.sol-rays-inner {
+  position: absolute; inset: 0;
+  background: conic-gradient(
+    from 0deg, transparent 0deg, rgba(255,215,0,.18) 10deg, transparent 20deg,
+    transparent 45deg, rgba(255,215,0,.13) 55deg, transparent 65deg,
+    transparent 90deg, rgba(255,215,0,.18) 100deg, transparent 110deg,
+    transparent 135deg, rgba(255,215,0,.13) 145deg, transparent 155deg,
+    transparent 180deg, rgba(255,215,0,.18) 190deg, transparent 200deg,
+    transparent 225deg, rgba(255,215,0,.13) 235deg, transparent 245deg,
+    transparent 270deg, rgba(255,215,0,.18) 280deg, transparent 290deg,
+    transparent 315deg, rgba(255,215,0,.13) 325deg, transparent 335deg
+  );
+  border-radius: 50%; animation: rays-spin 5s linear infinite;
+}
+.sol-glow {
+  position: absolute; width: 300px; height: 300px;
+  top: 50%; left: 50%; transform: translate(-50%,-50%);
+  background: radial-gradient(circle, rgba(251,191,36,.32) 0%, transparent 70%);
+  border-radius: 50%; filter: blur(22px);
+  opacity: 0; transition: opacity .4s .1s; pointer-events: none;
+}
+.overlay.visible .sol-glow { opacity: 1; }
+
+.sol-card {
+  position: relative; z-index: 1;
+  background: linear-gradient(160deg, #fff 0%, #fefce8 50%, #f3e8ff 100%);
+  border-radius: 26px; padding: 32px 40px 28px;
+  text-align: center; max-width: 320px; width: 90%;
+  box-shadow: 0 0 0 1.5px rgba(255,255,255,.55), 0 32px 80px rgba(0,0,0,.45),
+              0 0 60px rgba(251,191,36,.2);
+  transform: scale(.5) translateY(60px); opacity: 0;
+  transition: transform .5s cubic-bezier(.34,1.6,.64,1), opacity .3s ease;
+}
+.overlay.visible .sol-card { transform: scale(1) translateY(0); opacity: 1; }
+.overlay.hiding  .sol-card {
+  transform: scale(.8) translateY(30px); opacity: 0;
+  transition: transform .3s ease-in, opacity .25s ease-in;
+}
+
+.sol-badge {
+  display: inline-block; position: relative; overflow: hidden;
+  background: linear-gradient(135deg, #7e22ce, #a855f7); color: white;
+  font-size: .58rem; font-weight: 800; text-transform: uppercase;
+  letter-spacing: 2.5px; padding: 5px 14px; border-radius: 50px;
+  margin-bottom: 18px; box-shadow: 0 4px 14px rgba(126,34,206,.4);
+}
+@keyframes badgeShine {
+  0% { transform: translateX(-100%) skewX(-15deg); }
+  100% { transform: translateX(300%) skewX(-15deg); }
+}
+.sol-badge::after {
+  content: ''; position: absolute; top:0; left:0; width:40%; height:100%;
+  background: linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);
+  animation: badgeShine 2s ease-in-out .5s infinite;
+}
+.sol-icon {
+  font-size: 4.2rem; line-height: 1; margin-bottom: 12px;
+  filter: drop-shadow(0 4px 12px rgba(0,0,0,.15));
+  animation: iconBounce .6s cubic-bezier(.34,1.8,.64,1) .2s both;
+}
+@keyframes iconBounce {
+  0%   { transform: scale(0) rotate(-20deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+.sol-name { font-size: clamp(1.3rem,4.5vw,1.8rem); font-weight: 900; color: var(--green); letter-spacing: -.5px; margin-bottom: 5px; }
+.sol-sub  { font-size: .7rem; color: var(--muted); margin-bottom: 20px; }
+.sol-stars { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: 26px; }
+.sol-star  { position: absolute; font-size: .85rem; animation: starTwinkle 1.5s ease-in-out infinite; }
+@keyframes starTwinkle { 0%,100%{opacity:.3;transform:scale(.8)} 50%{opacity:1;transform:scale(1.2)} }
+.tap-hint { font-size: .63rem; color: #a3a3a3; font-weight: 600; text-transform: uppercase; letter-spacing: 1.4px; animation: tapPulse 1.4s ease-in-out .8s infinite; }
+@keyframes tapPulse { 0%,100%{opacity:.5} 50%{opacity:1} }
+
+/* ═══════════════════════════════════
+   JOURNEY CARD OVERLAY
+═══════════════════════════════════ */
+.jov-card {
+  position: relative; z-index: 1;
+  background: #fff; border-radius: 24px; overflow: hidden;
+  max-width: 380px; width: 92%;
+  box-shadow: 0 0 0 1.5px rgba(255,255,255,.3), 0 40px 90px rgba(0,0,0,.5);
+  transform: translateY(80px) scale(.9); opacity: 0;
+  transition: transform .5s cubic-bezier(.34,1.5,.64,1), opacity .35s ease;
+}
+.overlay.visible .jov-card { transform: translateY(0) scale(1); opacity: 1; }
+.overlay.hiding  .jov-card {
+  transform: translateY(40px) scale(.92); opacity: 0;
+  transition: transform .3s ease-in, opacity .25s ease-in;
+}
+
+/* Colored top header band */
+.jov-header {
+  padding: 22px 22px 16px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+}
+.jov-type {
+  font-size: .58rem; font-weight: 800; text-transform: uppercase; letter-spacing: 2px;
+  padding: 3px 10px; border-radius: 50px; opacity: .85;
+}
+.jov-chapter {
+  font-size: .58rem; font-weight: 700; opacity: .6;
+  margin-left: auto; /* push to right */
+}
+.jov-header-top { display: flex; align-items: center; width: 100%; }
+.jov-emoji { font-size: 2.8rem; line-height: 1; margin-top: 4px; }
+.jov-title { font-size: clamp(1.1rem,4vw,1.45rem); font-weight: 900; color: #1a1a2e; line-height: 1.15; margin-top: 2px; }
+.jov-lieu {
+  font-size: .72rem; color: #6b7280; font-weight: 500;
+  display: flex; align-items: center; gap: 3px;
+}
+
+/* Body */
+.jov-body { padding: 0 20px 18px; }
+.jov-desc { font-size: .8rem; color: #374151; line-height: 1.6; }
+
+/* Fun fact box */
+.jov-funfact {
+  margin: 12px 0; padding: 10px 14px;
+  background: #fefce8; border-left: 3px solid #fbbf24; border-radius: 0 10px 10px 0;
+}
+.jov-funfact-label { font-size: .58rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; color: #92400e; margin-bottom: 2px; }
+.jov-funfact-text  { font-size: .78rem; color: #78350f; font-weight: 500; }
+
+/* Skill tag */
+.jov-tag {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: var(--purple-s); color: var(--purple);
+  padding: 5px 12px; border-radius: 50px;
+  font-size: .72rem; font-weight: 700;
+  border: 1.5px solid rgba(126,34,206,.2);
+  margin-top: 8px;
+}
+
+/* Footer */
+.jov-footer {
+  padding: 12px 20px 16px;
+  border-top: 1px solid #f3f4f6;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.jov-tap { font-size: .62rem; color: #a3a3a3; font-weight: 600; text-transform: uppercase; letter-spacing: 1.3px; animation: tapPulse 1.4s ease-in-out .8s infinite; }
+.jov-dots { display: flex; gap: 4px; }
+.jov-dot { width: 6px; height: 6px; border-radius: 50%; background: #e5e7eb; transition: background .3s; }
+.jov-dot.active { background: var(--purple); }
+
+/* ── CONFETTI ── */
+@keyframes confetti-fall {
+  0%   { transform: translateY(-30px) rotate(0deg) scaleX(1); opacity: 1; }
+  80%  { opacity: 1; }
+  100% { transform: translateY(105vh) rotate(var(--rot)) scaleX(var(--sx)); opacity: 0; }
+}
+.confetti-p {
+  position: fixed; top: -20px; z-index: 3000; pointer-events: none;
+  border-radius: var(--br); animation: confetti-fall var(--dur) ease-in var(--delay) forwards;
+}
+
+@media (max-width: 480px) {
+  .game-card { padding: 11px; }
+  #grid { gap: 3px; }
+  .cell { border-radius: 6px; }
+  .sol-card { padding: 24px 20px 20px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1 class="logo">
+    <span class="leaf">Le Jardin</span>
+    <span class="name">de Zoé</span>
+    <span class="diam">✦</span>
+  </h1>
+  <p class="tagline">Associe 3 légumes pour découvrir le parcours et les talents de Zoé !</p>
+</header>
+
+<!-- Stats -->
+<div class="stats">
+  <div class="stat-card"><div class="stat-label">Score</div><div class="stat-value s-score"  id="st-score">0</div></div>
+  <div class="stat-card"><div class="stat-label">Combos</div><div class="stat-value s-combos" id="st-combos">0</div></div>
+  <div class="stat-card"><div class="stat-label">Talents</div><div class="stat-value s-skills"   id="st-skills">0</div></div>
+  <div class="stat-card"><div class="stat-label">Chapitres</div><div class="stat-value s-chapters" id="st-chapters">0</div></div>
+</div>
+
+<!-- Progress -->
+<div class="progress-wrap">
+  <span class="progress-label" id="prog-label">Prochain chapitre</span>
+  <div class="progress-bar-bg"><div class="progress-bar-fill" id="prog-fill" style="width:0%"></div></div>
+  <span class="progress-next"  id="prog-next">dans 3 matchs</span>
+</div>
+
+<!-- Game -->
+<div class="game-card">
+  <div id="grid"></div>
+  <p class="hint">Clique sur deux légumes adjacents pour les échanger</p>
+  <div class="footer-bar">
+    <button class="btn btn-primary"   id="btn-new">Nouveau jardin</button>
+    <button class="btn btn-secondary" id="btn-hint">Indice</button>
+  </div>
+  <div class="skills-panel">
+    <h3>Talents de Zoé découverts</h3>
+    <div class="skills-chips" id="skills-chips">
+      <span class="skills-empty">Fais des matchs pour révéler les talents de Zoé !</span>
+    </div>
+  </div>
+</div>
+
+<!-- SKILL UNLOCK OVERLAY -->
+<div class="overlay" id="skill-overlay">
+  <div class="ov-backdrop"></div>
+  <div class="sol-rays"><div class="sol-rays-inner"></div></div>
+  <div class="sol-glow"></div>
+  <div class="sol-card">
+    <div class="sol-stars" id="sol-stars"></div>
+    <div class="sol-badge">Talent débloqué !</div>
+    <div class="sol-icon" id="sol-icon"></div>
+    <div class="sol-name" id="sol-name"></div>
+    <div class="sol-sub">Compétence de Zoé Deslandes</div>
+    <div class="tap-hint">Toucher pour continuer</div>
+  </div>
+</div>
+
+<!-- JOURNEY CARD OVERLAY -->
+<div class="overlay" id="journey-overlay">
+  <div class="ov-backdrop"></div>
+  <div class="jov-card" id="jov-card">
+    <div class="jov-header" id="jov-header">
+      <div class="jov-header-top">
+        <span class="jov-type" id="jov-type"></span>
+        <span class="jov-chapter" id="jov-chapter"></span>
+      </div>
+      <div class="jov-emoji"  id="jov-emoji"></div>
+      <div class="jov-title"  id="jov-title"></div>
+      <div class="jov-lieu"   id="jov-lieu">📍 <span id="jov-lieu-text"></span></div>
+    </div>
+    <div class="jov-body">
+      <p class="jov-desc" id="jov-desc"></p>
+      <div class="jov-funfact" id="jov-funfact" style="display:none">
+        <div class="jov-funfact-label">Fun fact</div>
+        <div class="jov-funfact-text" id="jov-funfact-text"></div>
+      </div>
+      <span class="jov-tag" id="jov-tag"></span>
+    </div>
+    <div class="jov-footer">
+      <span class="jov-tap">Toucher pour continuer</span>
+      <div class="jov-dots" id="jov-dots"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════
+   CONSTANTS — GAME
+═══════════════════════════════════════ */
+const GRID    = 8;
+const VEGGIES = ['🥕','🥦','🌽','🍅','🥑','🫑'];
+const VSTYLE  = {
+  '🥕':{ bg:'#fff3e0', b:'#fb8c00' }, '🥦':{ bg:'#e8f5e9', b:'#43a047' },
+  '🌽':{ bg:'#fffde7', b:'#fdd835' }, '🍅':{ bg:'#fce4ec', b:'#e53935' },
+  '🥑':{ bg:'#f1f8e9', b:'#7cb342' }, '🫑':{ bg:'#e0f2f1', b:'#00897b' },
+};
+const PCOLS = ['#fb8c00','#43a047','#fdd835','#e53935','#7cb342','#7e22ce','#00897b'];
+const CCOLS = ['#fb8c00','#43a047','#fdd835','#e53935','#7cb342','#7e22ce','#f06292','#64b5f6','#ffb300','#00897b'];
+
+/* ═══════════════════════════════════════
+   COMPÉTENCES RÉELLES DE ZOÉ
+═══════════════════════════════════════ */
+const SKILLS = [
+  { name:'Créativité',          icon:'✨' },
+  { name:'Organisation',        icon:'📋' },
+  { name:'Réactivité',          icon:'⚡' },
+  { name:'Adaptabilité',        icon:'🔄' },
+  { name:'Leadership naturel',  icon:'🌟' },
+  { name:'Relation client',     icon:'❤️' },
+  { name:"Sens de l'écoute",   icon:'👂' },
+  { name:"Cohésion d'équipe",  icon:'🤝' },
+  { name:'Communication',       icon:'💬' },
+  { name:"Prise d'initiative", icon:'🚀' },
+  { name:'Autonomie',           icon:'💪' },
+  { name:'Détermination',       icon:'🎯' },
+  { name:"Sens de l'accueil",  icon:'🤗' },
+  { name:"Aisance à l'oral",   icon:'🎙️' },
+  { name:'Bienveillance',       icon:'🌸' },
+];
+
+/* ═══════════════════════════════════════
+   PARCOURS — CARTES DE CHAPITRES
+   Débloquées toutes les N matchs
+═══════════════════════════════════════ */
+const MILESTONES  = [3, 7, 12, 18, 25, 32, 40, 48, 56, 65];
+
+const CHAPTERS = [
+  {
+    type:'À propos', typeColor:'#166534', typeBg:'#dcfce7',
+    headerBg:'linear-gradient(135deg,#dcfce7,#bbf7d0)',
+    emoji:'🌻', title:"Moi, c'est Zoé !",
+    lieu:'Lille, Nord de France',
+    desc:"Bientôt 21 ans, de Normandie à Lille pour un Bachelor Chef de Projet Événementiel à l'ISEFAC. Curieuse, créative, elle choisit une ville pour laquelle elle a eu un véritable coup de cœur. Profondément attachée aux rencontres et aux projets humains.",
+    funfact:null,
+    tag:'👩‍🎓 Chef de Projet Événementiel',
+  },
+  {
+    type:'Expérience internationale', typeColor:'#1d4ed8', typeBg:'#dbeafe',
+    headerBg:'linear-gradient(135deg,#dbeafe,#bfdbfe)',
+    emoji:'🇫🇮', title:'Stage Erasmus — Finlande',
+    lieu:'Oulu, nord de la Finlande — 2023',
+    desc:"Sélectionnée pour un stage Erasmus d'un mois au restaurant familial Nallikari, au bord du golfe de Botnie. Une immersion totale dans un environnement culturel et professionnel totalement nouveau, qui a forgé son autonomie et sa capacité d'adaptation — et perfectionné son anglais !",
+    funfact:"J'ai rencontré le père Noël officiel !",
+    tag:'🔄 Autonomie & Adaptabilité',
+  },
+  {
+    type:'Stage professionnel', typeColor:'#9d174d', typeBg:'#fce7f3',
+    headerBg:'linear-gradient(135deg,#fce7f3,#fbcfe8)',
+    emoji:'⭐', title:'Stage 4 étoiles — Radisson Blu',
+    lieu:'Rouen, Radisson Blu Centre — 2025',
+    desc:"Deux mois au service réception du Radisson Blu de Rouen, un établissement 4 étoiles. Elle y saisit à quel point la relation client est essentielle et doit être soignée en permanence. Elle développe sa capacité à gérer son temps et à faire preuve de réactivité face aux imprévus.",
+    funfact:"J'ai répertorié 249 objets perdus !",
+    tag:'❤️ Relation client & Réactivité',
+  },
+  {
+    type:'Bénévolat', typeColor:'#166534', typeBg:'#dcfce7',
+    headerBg:'linear-gradient(135deg,#dcfce7,#86efac40)',
+    emoji:'🍔', title:'Lille Street Food Festival',
+    lieu:'Lille — Festival #5',
+    desc:"Première mission de bénévolat au Lille Street Food Festival. Au programme : distribuer des questionnaires aux visiteurs et les guider au sein de l'événement. Une expérience terrain qui a développé son aisance à l'oral et son sens de l'accueil, en s'adaptant à différents publics en temps réel.",
+    funfact:"J'ai monté la garde d'une chaise.",
+    tag:'🤗 Sens de l\'accueil & Aisance à l\'oral',
+  },
+  {
+    type:'Bénévolat', typeColor:'#6d28d9', typeBg:'#ede9fe',
+    headerBg:'linear-gradient(135deg,#ede9fe,#ddd6fe)',
+    emoji:'🌍', title:'World Forum Lille',
+    lieu:'Lille Grand Palais — Responsible Economy',
+    desc:"Intégrée à la team communication du World Forum Lille. Sa mission : suivre les conférences et rédiger des articles pour les posts LinkedIn publiés en direct tout au long de la journée. Une expérience intense qui a révélé son sens de la communication et de la rédaction.",
+    funfact:"J'ai fait plus de 26 000 pas en 2 jours !",
+    tag:'💬 Communication & Rédaction',
+  },
+  {
+    type:'Bénévolat', typeColor:'#a16207', typeBg:'#fef9c3',
+    headerBg:'linear-gradient(135deg,#fef9c3,#fde68a)',
+    emoji:'🎈', title:'Giving Tuesday',
+    lieu:'ISEFAC Lille — Association "Le Lab"',
+    desc:"Journée mondiale dédiée à la générosité. Bénévole de la préparation à l'animation des ateliers pour les enfants de La Sauvegarde du Nord. Une journée remplie d'émotions qui lui a montré que ce métier est bien plus que de l'organisationnel — c'est créer du lien humain.",
+    funfact:"Je suis devenue la pro des faux sols.",
+    tag:'🎪 Animation & Engagement',
+  },
+  {
+    type:'Projet créatif', typeColor:'#334155', typeBg:'#f1f5f9',
+    headerBg:'linear-gradient(135deg,#f1f5f9,#e2e8f0)',
+    emoji:'📸', title:"L'Expo Photo — Écho",
+    lieu:'ISEFAC Lille — Projet école',
+    desc:'Création en groupe d\'une série de photos artistiques "Le Ça" sur le thème de l\'écho de soi, suivie d\'un vernissage avec remise de prix officielle. Un projet alliant créativité, travail en équipe et organisation événementielle.',
+    funfact:"Triple podium ! Prix du public, meilleure vidéo ET meilleur éclairage. On a tout raflé ! 🏆",
+    tag:'✨ Créativité & Travail en équipe',
+  },
+  {
+    type:'Projet école', typeColor:'#be123c', typeBg:'#ffe4e6',
+    headerBg:'linear-gradient(135deg,#ffe4e6,#fecdd3)',
+    emoji:'📰', title:'Magazine "Cœurs à l\'Œuvre"',
+    lieu:'Projet école — ISEFAC Lille',
+    desc:'Création d\'un magazine associatif, caritatif et humanitaire : "Cœurs à l\'Œuvre — Parce qu\'agir, c\'est aimer en action". Un média qui met en lumière des causes peu médiatisées et donne la parole à celles et ceux qu\'on entend trop rarement. Suivie d\'un pop-up store de lancement.',
+    funfact:"Je me suis transformée en actrice, journaliste et monteuse pour la com' — et j'ai peint un mur zébré !",
+    tag:"💼 Gestion de projet & Créativité",
+  },
+  {
+    type:'Challenge national', typeColor:'#b45309', typeBg:'#fef3c7',
+    headerBg:'linear-gradient(135deg,#fef3c7,#fde68a)',
+    emoji:'🏆', title:'Challenge UNIMEV — Le Carré Gourmand',
+    lieu:'Paris, Finale Nationale — Décembre 2025',
+    desc:'Brief reçu de GL Event Lyon : "Comment développer des revenus additionnels sur les sites Lyon Events lors des périodes creuses ?" La réponse de l\'équipe : créer "Le Carré Gourmand". Concept sélectionné pour la finale nationale à Paris de l\'UNIMEV (Union Française des Métiers de l\'Événement).',
+    funfact:"On est passés en live sur YouTube — et on a mis en avant créativité, détermination et cohésion !",
+    tag:'🎯 Détermination, Cohésion & Créativité',
+  },
+  {
+    type:'Et maintenant…', typeColor:'#7e22ce', typeBg:'#f3e8ff',
+    headerBg:'linear-gradient(135deg,#f3e8ff,#dcfce7)',
+    emoji:'🌟', title:'Conjuguons nos ambitions !',
+    lieu:'Lille & partout en France',
+    desc:'"Parce que vos événements méritent une touche de fraîcheur, conjuguons ma pétillance à vos ambitions !" Zoé est disponible, motivée et prête à mettre sa créativité, son organisation et son énergie au service de vos projets.',
+    funfact:null,
+    tag:'📩 zoe.deslandes@isefac.fr',
+  },
+];
+
+/* ═══════════════════════════════════════
+   GAME STATE
+═══════════════════════════════════════ */
+let board=[], cells=[], selected=null;
+let score=0, combos=0, busy=false;
+let matchCount=0, chaptersUnlocked=0;
+let skillQueue=[], discoveredSkills=new Set();
+let pendingSkills=[];  // Collected during cascade chain, shown after
+
+/* ═══════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════ */
+const rand = n => Math.floor(Math.random()*n);
+const sleep = ms => new Promise(r => setTimeout(r,ms));
+
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+
+function bump(id){
+  const el=document.getElementById(id);
+  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+  setTimeout(()=>el.classList.remove('bump'),200);
+}
+
+/* ═══════════════════════════════════════
+   PROGRESS BAR
+═══════════════════════════════════════ */
+function updateProgress(){
+  const nextIdx = MILESTONES.findIndex(m => m > matchCount);
+  if(nextIdx === -1){
+    document.getElementById('prog-label').textContent = 'Parcours complet !';
+    document.getElementById('prog-fill').style.width = '100%';
+    document.getElementById('prog-next').textContent = '🎉';
+    return;
+  }
+  const prev  = nextIdx === 0 ? 0 : MILESTONES[nextIdx-1];
+  const next  = MILESTONES[nextIdx];
+  const range = next - prev;
+  const done  = matchCount - prev;
+  const pct   = Math.min(100, Math.round(done/range*100));
+  const left  = next - matchCount;
+  document.getElementById('prog-fill').style.width = pct+'%';
+  document.getElementById('prog-next').textContent = `dans ${left} match${left>1?'s':''}`;
+}
+
+/* ═══════════════════════════════════════
+   SOUND
+═══════════════════════════════════════ */
+let audioCtx=null;
+function getAudio(){ if(!audioCtx) audioCtx=new(window.AudioContext||window.webkitAudioContext)(); return audioCtx; }
+
+function playMatchSound(){
+  try{
+    const ctx=getAudio(), osc=ctx.createOscillator(), g=ctx.createGain();
+    osc.connect(g); g.connect(ctx.destination);
+    osc.type='sine'; osc.frequency.setValueAtTime(660,ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(880,ctx.currentTime+.1);
+    g.gain.setValueAtTime(.12,ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.22);
+    osc.start(ctx.currentTime); osc.stop(ctx.currentTime+.22);
+  }catch(e){}
+}
+
+function playSkillSound(){
+  try{
+    const ctx=getAudio();
+    [523.25,659.25,783.99,1046.5].forEach((freq,i)=>{
+      const osc=ctx.createOscillator(), g=ctx.createGain();
+      osc.connect(g); g.connect(ctx.destination);
+      osc.type='sine'; osc.frequency.value=freq;
+      const t=ctx.currentTime+i*.11;
+      g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.26,t+.03);
+      g.gain.exponentialRampToValueAtTime(.001,t+.42);
+      osc.start(t); osc.stop(t+.42);
+    });
+    const osc2=ctx.createOscillator(), g2=ctx.createGain();
+    osc2.connect(g2); g2.connect(ctx.destination);
+    osc2.type='triangle'; osc2.frequency.value=2093;
+    const ts=ctx.currentTime+.40;
+    g2.gain.setValueAtTime(0,ts); g2.gain.linearRampToValueAtTime(.1,ts+.04);
+    g2.gain.exponentialRampToValueAtTime(.001,ts+.55);
+    osc2.start(ts); osc2.stop(ts+.55);
+  }catch(e){}
+}
+
+function playChapterSound(){
+  try{
+    const ctx=getAudio();
+    // Fanfare-like: G4 C5 E5 G5 C6
+    [392,523.25,659.25,783.99,1046.5].forEach((freq,i)=>{
+      const osc=ctx.createOscillator(), g=ctx.createGain();
+      osc.connect(g); g.connect(ctx.destination);
+      osc.type='triangle'; osc.frequency.value=freq;
+      const t=ctx.currentTime+i*.09;
+      g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.2,t+.04);
+      g.gain.exponentialRampToValueAtTime(.001,t+.5);
+      osc.start(t); osc.stop(t+.5);
+    });
+  }catch(e){}
+}
+
+/* ═══════════════════════════════════════
+   CONFETTI
+═══════════════════════════════════════ */
+function launchConfetti(){
+  for(let i=0;i<70;i++){
+    const el=document.createElement('div');
+    el.className='confetti-p';
+    const sz=6+rand(10), isCircle=Math.random()>.6;
+    el.style.cssText=`left:${Math.random()*100}vw;width:${sz}px;height:${isCircle?sz:sz*.45}px;background:${CCOLS[rand(CCOLS.length)]};--br:${isCircle?'50%':'2px'};--dur:${1.2+Math.random()*1.4}s;--delay:${Math.random()*.6}s;--rot:${(Math.random()>.5?'':'-')+(200+rand(400))}deg;--sx:${.3+Math.random()*.9};`;
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),2600);
+  }
+}
+
+/* ═══════════════════════════════════════
+   SKILL OVERLAY
+═══════════════════════════════════════ */
+function populateStars(){
+  const c=document.getElementById('sol-stars'); c.innerHTML='';
+  [{top:'10%',left:'8%',delay:'0s'},{top:'12%',right:'10%',delay:'.3s'},
+   {bottom:'20%',left:'5%',delay:'.6s'},{bottom:'14%',right:'7%',delay:'.9s'},
+   {top:'48%',left:'2%',delay:'1.2s'},{top:'42%',right:'3%',delay:'.5s'}]
+  .forEach(pos=>{
+    const s=document.createElement('div'); s.className='sol-star';
+    s.textContent=['⭐','✨','💫','🌟'][rand(4)];
+    Object.assign(s.style,pos); s.style.animationDelay=pos.delay; c.appendChild(s);
+  });
+}
+
+function showSkillOverlay(skill){
+  return new Promise(resolve=>{
+    playSkillSound(); launchConfetti(); populateStars();
+    document.getElementById('sol-icon').textContent=skill.icon;
+    document.getElementById('sol-name').textContent=skill.name;
+    const ov=document.getElementById('skill-overlay');
+    ov.classList.remove('hiding'); ov.classList.add('visible');
+    function dismiss(e){
+      if(e) e.stopPropagation();
+      ov.classList.remove('visible'); ov.classList.add('hiding');
+      setTimeout(()=>{ov.classList.remove('hiding');resolve();},380);
+    }
+    ov.addEventListener('click',dismiss,{once:true});
+    // Pas de timer d'auto-fermeture : le joueur contrôle quand avancer
+  });
+}
+
+/* ═══════════════════════════════════════
+   JOURNEY CARD OVERLAY
+═══════════════════════════════════════ */
+function buildDots(activeIdx){
+  const c=document.getElementById('jov-dots'); c.innerHTML='';
+  CHAPTERS.forEach((_,i)=>{
+    const d=document.createElement('div');
+    d.className='jov-dot'+(i===activeIdx?' active':'');
+    c.appendChild(d);
+  });
+}
+
+function showJourneyCard(ch, idx){
+  return new Promise(resolve=>{
+    playChapterSound();
+    const ov=document.getElementById('journey-overlay');
+    const card=document.getElementById('jov-card');
+
+    // Fill header
+    document.getElementById('jov-header').style.background=ch.headerBg;
+    document.getElementById('jov-type').textContent=ch.type;
+    document.getElementById('jov-type').style.color=ch.typeColor;
+    document.getElementById('jov-type').style.background=ch.typeBg;
+    document.getElementById('jov-chapter').textContent=`Chapitre ${idx+1}/${CHAPTERS.length}`;
+    document.getElementById('jov-emoji').textContent=ch.emoji;
+    document.getElementById('jov-title').textContent=ch.title;
+    document.getElementById('jov-lieu-text').textContent=ch.lieu;
+    document.getElementById('jov-desc').textContent=ch.desc;
+
+    const ff=document.getElementById('jov-funfact');
+    if(ch.funfact){
+      ff.style.display='block';
+      document.getElementById('jov-funfact-text').textContent=ch.funfact;
+    } else { ff.style.display='none'; }
+
+    document.getElementById('jov-tag').textContent=ch.tag;
+    buildDots(idx);
+
+    ov.classList.remove('hiding'); ov.classList.add('visible');
+    function dismiss(e){
+      if(e) e.stopPropagation();
+      ov.classList.remove('visible'); ov.classList.add('hiding');
+      setTimeout(()=>{ov.classList.remove('hiding');resolve();},380);
+    }
+    ov.addEventListener('click',dismiss,{once:true});
+    // Pas de timer d'auto-fermeture : le joueur contrôle quand avancer
+  });
+}
+
+/* ═══════════════════════════════════════
+   BOARD
+═══════════════════════════════════════ */
+function initBoard(){
+  board=Array.from({length:GRID},()=>Array(GRID).fill(null));
+  skillQueue=shuffle(SKILLS);
+  for(let r=0;r<GRID;r++)
+    for(let c=0;c<GRID;c++){
+      let v, att=0;
+      do{ v=VEGGIES[rand(VEGGIES.length)]; att++; }
+      while(att<20&&((c>=2&&board[r][c-1]===v&&board[r][c-2]===v)||(r>=2&&board[r-1][c]===v&&board[r-2][c]===v)));
+      board[r][c]=v;
+    }
+}
+
+function buildGrid(){
+  const el=document.getElementById('grid'); el.innerHTML='';
+  cells=Array.from({length:GRID},()=>Array(GRID).fill(null));
+  for(let r=0;r<GRID;r++) for(let c=0;c<GRID;c++){
+    const d=document.createElement('div'); d.className='cell';
+    d.addEventListener('click',()=>handleClick(r,c));
+    el.appendChild(d); cells[r][c]=d;
+  }
+  syncAll();
+}
+
+function syncCell(r,c){
+  const el=cells[r][c], v=board[r][c];
+  if(v){ const s=VSTYLE[v]; el.style.background=s.bg; el.style.borderColor=s.b; el.textContent=v; el.style.opacity='1'; }
+  else  { el.style.background='transparent'; el.style.borderColor='transparent'; el.textContent=''; }
+}
+function syncAll(){ for(let r=0;r<GRID;r++) for(let c=0;c<GRID;c++) syncCell(r,c); }
+
+/* ═══════════════════════════════════════
+   CLICK / SWAP
+═══════════════════════════════════════ */
+function setSelected(r,c){
+  if(selected) cells[selected[0]][selected[1]].classList.remove('selected');
+  selected=(r!==null)?[r,c]:null;
+  if(selected) cells[r][c].classList.add('selected');
+}
+
+function handleClick(r,c){
+  if(busy||!board[r][c]) return;
+  if(!selected){ setSelected(r,c); return; }
+  const[sr,sc]=selected;
+  if(sr===r&&sc===c){ setSelected(null); return; }
+  const dr=Math.abs(r-sr), dc=Math.abs(c-sc);
+  if((dr===1&&dc===0)||(dr===0&&dc===1)){ setSelected(null); doSwap(sr,sc,r,c); }
+  else setSelected(r,c);
+}
+
+function swapBoard(r1,c1,r2,c2){ [board[r1][c1],board[r2][c2]]=[board[r2][c2],board[r1][c1]]; }
+
+function shakeCell(r,c){
+  const el=cells[r][c]; el.classList.remove('shaking'); void el.offsetWidth;
+  el.classList.add('shaking'); setTimeout(()=>el.classList.remove('shaking'),360);
+}
+
+async function doSwap(r1,c1,r2,c2){
+  busy=true;
+  swapBoard(r1,c1,r2,c2); syncCell(r1,c1); syncCell(r2,c2);
+  const matches=findMatches();
+  if(!matches.length){
+    await sleep(120); swapBoard(r1,c1,r2,c2); syncCell(r1,c1); syncCell(r2,c2);
+    shakeCell(r1,c1); shakeCell(r2,c2); await sleep(360);
+  } else {
+    combos=0; matchCount++;
+    pendingSkills=[];  // Réinitialise la liste pour ce tour
+
+    // 1. Toutes les cascades s'exécutent sans interruption
+    await processMatches(matches);
+
+    // 2. SEULEMENT APRÈS que le plateau est stable : afficher les overlays de compétences
+    //    Le joueur clique pour avancer — aucun timer automatique
+    for(const skill of pendingSkills){
+      await showSkillOverlay(skill);
+      addSkillChip(skill);
+    }
+    if(pendingSkills.length>0){
+      document.getElementById('st-skills').textContent=discoveredSkills.size;
+      bump('st-skills');
+    }
+
+    // 3. Puis la carte de chapitre si palier atteint
+    const mIdx=MILESTONES.indexOf(matchCount);
+    if(mIdx!==-1 && mIdx<CHAPTERS.length){
+      chaptersUnlocked++;
+      document.getElementById('st-chapters').textContent=chaptersUnlocked;
+      bump('st-chapters');
+      await showJourneyCard(CHAPTERS[mIdx], mIdx);
+    }
+    updateProgress();
+  }
+  busy=false;
+}
+
+/* ═══════════════════════════════════════
+   MATCH DETECTION
+═══════════════════════════════════════ */
+function findMatches(){
+  const m=new Set();
+  for(let r=0;r<GRID;r++){
+    let c=0;
+    while(c<GRID-2){ const v=board[r][c]; if(!v){c++;continue;}
+      if(board[r][c+1]===v&&board[r][c+2]===v){
+        let e=c+2; while(e+1<GRID&&board[r][e+1]===v)e++;
+        for(let i=c;i<=e;i++)m.add(`${r},${i}`); c=e+1;
+      }else c++; }
+  }
+  for(let c=0;c<GRID;c++){
+    let r=0;
+    while(r<GRID-2){ const v=board[r][c]; if(!v){r++;continue;}
+      if(board[r+1][c]===v&&board[r+2][c]===v){
+        let e=r+2; while(e+1<GRID&&board[e+1][c]===v)e++;
+        for(let i=r;i<=e;i++)m.add(`${i},${c}`); r=e+1;
+      }else r++; }
+  }
+  return[...m].map(s=>s.split(',').map(Number));
+}
+
+/* ═══════════════════════════════════════
+   PROCESS MATCHES
+   Les overlays de compétences sont collectés dans pendingSkills
+   et affichés dans doSwap, après que TOUTES les cascades soient terminées.
+   Ainsi, aucun overlay n'interrompt la chaîne de cascades.
+═══════════════════════════════════════ */
+async function processMatches(matches){
+  combos++;
+  const pts=matches.length*10*combos;
+  score+=pts;
+  document.getElementById('st-score').textContent=score.toLocaleString('fr');
+  document.getElementById('st-combos').textContent=combos;
+  bump('st-score'); bump('st-combos');
+
+  // Collecter la compétence (ne pas afficher l'overlay ici)
+  if(!skillQueue.length) skillQueue=shuffle(SKILLS);
+  const skill=skillQueue.shift();
+  if(!discoveredSkills.has(skill.name)){
+    discoveredSkills.add(skill.name);
+    pendingSkills.push(skill);
+  }
+
+  playMatchSound(); spawnParticles(matches); showScoreFloat(matches[0],`+${pts}`);
+
+  matches.forEach(([r,c])=>{ const el=cells[r][c]; el.classList.remove('popping'); void el.offsetWidth; el.classList.add('popping'); });
+  await sleep(400);
+  matches.forEach(([r,c])=>{ board[r][c]=null; cells[r][c].classList.remove('popping'); syncCell(r,c); });
+
+  await dropAndFill();
+
+  // Cascade : uniquement des animations, pas d'overlays
+  const cascade=findMatches();
+  if(cascade.length){ await sleep(150); await processMatches(cascade); }
+}
+
+/* ═══════════════════════════════════════
+   DROP & FILL
+═══════════════════════════════════════ */
+async function dropAndFill(){
+  const nc=[];
+  for(let c=0;c<GRID;c++){
+    const vals=[];
+    for(let r=0;r<GRID;r++) if(board[r][c]!==null) vals.push(board[r][c]);
+    const nw=GRID-vals.length;
+    const col=[...Array.from({length:nw},()=>VEGGIES[rand(VEGGIES.length)]),...vals];
+    for(let r=0;r<GRID;r++){ if(r<nw)nc.push([r,c]); board[r][c]=col[r]; }
+  }
+  syncAll();
+  nc.forEach(([r,c])=>{ const el=cells[r][c]; el.style.animationDelay=`${r*22}ms`; el.classList.remove('dropping'); void el.offsetWidth; el.classList.add('dropping'); });
+  await sleep(440);
+  nc.forEach(([r,c])=>{ cells[r][c].classList.remove('dropping'); cells[r][c].style.animationDelay=''; });
+}
+
+/* ═══════════════════════════════════════
+   SKILL CHIP
+═══════════════════════════════════════ */
+function addSkillChip(skill){
+  const box=document.getElementById('skills-chips');
+  const emp=box.querySelector('.skills-empty'); if(emp) emp.remove();
+  const ch=document.createElement('div'); ch.className='skill-chip';
+  ch.textContent=`${skill.icon} ${skill.name}`; box.appendChild(ch);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>ch.classList.add('visible')));
+}
+
+/* ═══════════════════════════════════════
+   FLOATING SCORE + PARTICLES
+═══════════════════════════════════════ */
+function showScoreFloat([r,c], text){
+  const el=cells[r][c], rect=el.getBoundingClientRect();
+  const d=document.createElement('div'); d.className='score-float'; d.textContent=text;
+  d.style.left=(rect.left+rect.width/2)+'px'; d.style.top=rect.top+'px';
+  document.body.appendChild(d); setTimeout(()=>d.remove(),900);
+}
+function spawnParticles(matches){
+  matches.slice(0,6).forEach(([r,c])=>{
+    const el=cells[r][c], rect=el.getBoundingClientRect();
+    const cx=rect.left+rect.width/2, cy=rect.top+rect.height/2;
+    for(let i=0;i<6;i++){
+      const angle=(i/6)*Math.PI*2+Math.random()*.5, dist=28+Math.random()*38;
+      const p=document.createElement('div'); p.className='particle';
+      p.style.left=cx+'px'; p.style.top=cy+'px';
+      p.style.background=PCOLS[rand(PCOLS.length)];
+      p.style.setProperty('--dx',`${Math.cos(angle)*dist}px`);
+      p.style.setProperty('--dy',`${Math.sin(angle)*dist}px`);
+      document.body.appendChild(p); setTimeout(()=>p.remove(),700);
+    }
+  });
+}
+
+/* ═══════════════════════════════════════
+   HINT
+═══════════════════════════════════════ */
+function showHint(){
+  if(busy)return;
+  for(let r=0;r<GRID;r++) for(let c=0;c<GRID;c++){
+    if(c+1<GRID){ swapBoard(r,c,r,c+1); const m=findMatches(); swapBoard(r,c,r,c+1); if(m.length){flashHint(r,c,r,c+1);return;} }
+    if(r+1<GRID){ swapBoard(r,c,r+1,c); const m=findMatches(); swapBoard(r,c,r+1,c); if(m.length){flashHint(r,c,r+1,c);return;} }
+  }
+  const flat=board.flat().filter(Boolean), sh=shuffle(flat); let idx=0;
+  for(let r=0;r<GRID;r++) for(let c=0;c<GRID;c++) board[r][c]=sh[idx++];
+  syncAll();
+}
+function flashHint(r1,c1,r2,c2){
+  [[r1,c1],[r2,c2]].forEach(([r,c])=>{
+    let n=0; const iv=setInterval(()=>{ cells[r][c].style.opacity=cells[r][c].style.opacity==='0.3'?'1':'0.3'; if(++n>=6){clearInterval(iv);cells[r][c].style.opacity='1';} },160);
+  });
+}
+
+/* ═══════════════════════════════════════
+   NEW GAME
+═══════════════════════════════════════ */
+function newGame(){
+  if(busy)return;
+  score=0; combos=0; matchCount=0; chaptersUnlocked=0; selected=null;
+  discoveredSkills.clear(); pendingSkills=[];
+  ['st-score','st-combos','st-skills','st-chapters'].forEach(id=>document.getElementById(id).textContent='0');
+  document.getElementById('skills-chips').innerHTML='<span class="skills-empty">Fais des matchs pour révéler les talents de Zoé !</span>';
+  document.getElementById('skill-overlay').classList.remove('visible','hiding');
+  document.getElementById('journey-overlay').classList.remove('visible','hiding');
+  updateProgress();
+  initBoard(); syncAll();
+}
+
+/* ═══════════════════════════════════════
+   BOOT
+═══════════════════════════════════════ */
+document.getElementById('btn-new').addEventListener('click',newGame);
+document.getElementById('btn-hint').addEventListener('click',showHint);
+document.addEventListener('click',()=>{try{getAudio();}catch(e){}},{once:true});
+
+initBoard(); buildGrid(); updateProgress();
+</script>
+</body>
+</html>
